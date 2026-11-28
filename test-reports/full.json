@@ -1,8 +1,8 @@
 {
   "package": "haiccing/base-docs-avro",
-  "content": "bade94514368680e6abd98eed4d3b459977d5484ff9855ae76f62b5aee3c7659",
+  "content": "d656e56ea47043c08a69746383df56a239c08653e27c336bf517ecdc5006ea16",
   "bare": "v1.36.0",
-  "date": "2026-11-28T08:37:56.379Z",
+  "date": "2026-11-28T21:13:57.799Z",
   "set": "full",
   "ok": true,
   "units": [
@@ -131,8 +131,8 @@
         "total": 28
       },
       "asserts": {
-        "passed": 98,
-        "total": 98
+        "passed": 101,
+        "total": 101
       },
       "failures": []
     }
