@@ -68,6 +68,41 @@ for what is written from now on; checked once the schemas are there.
   by where it is, an attachment by its `type`. (The first build's
   declared `json` type, `mycelium-value-avro/json`, is not used by what
   is brought to the request.)
+- **All data within an mrepo is under schema contract** (the human,
+  2026-11-28: "the documentation needs to state the rule: all data
+  within an mrepo is under schema contract"; "It doesn't matter if it
+  is JSON, JS or AVRO or anything else data 'on record' needs a
+  schema"): whatever its form, a file in a layer as much as a record in
+  a stream. The schema is how the data is worked with, read and written
+  by its type, not a check (we fail on an inability to function, never
+  on a check inside); the `avro` layer is its entry point (the human:
+  "For data in the repo the schema entry point will be the avro
+  layer").
+- **Every data record a data change record, in the record envelope**
+  (the human: "All the data records we currently write should be kafka
+  record wrapped as they are streaming data and data change records";
+  "literally: all data records currently written since we haven't
+  defined any higher level data structures yet"): the base `record`, its
+  value the type its position says.
+- **A variant, for now, a type's use at a position** (the human:
+  "variants are mainly use of types, but will include local schema as
+  well. Currently use of types is sufficient"):
+  `avro/variants/<type>/<position>` (`avro/variants/request/inbox`,
+  `/outbox`, `/done`), its data the type in use by its URI, `{ "type":
+  "haiccing/base-package-runtime/request" }`, the value's type (the
+  envelope the same everywhere); no fingerprint (the human:
+  "fingerprint are not important, they are important between installs,
+  so only need to be on the type definition"). A local schema there
+  later. Structure a package's setup lays comes with its variants (the
+  human: "Where structure is part of the package setup it will be
+  accompanied by variants in the avro layer"). The registry does not
+  gather variants (the human: "not in scope at the moment").
+- **Built so far**: the link's type, `haiccing/base-package-runtime/link`
+  (the base, the human: "shouldn't the base type be link, and registry a
+  variant?"). Not yet: the records written today in the envelope and
+  under contract (`main`'s data, a layer's `.layer.json`, the
+  shortcuts, the `links` layer's records, the packages manifest, the
+  link), their variants laid in: the `variants` task.
 - **A time is ISO 8601 text in JSON**, milliseconds in AVRO
   (`timestamp-millis`): a record's `timestamp`, a log entry's `time`.
 - **Bytes are base64 text in JSON and in memory**, bytes in AVRO, a
@@ -247,7 +282,7 @@ A package carries its types; where it is deployed they are known.
   (`haiccing/base-package-rns/types/lookup-entry.avsc`,
   `haiccing.basePackageRns.lookupEntry`). Declared once, here;
   gathered by the schema registry from the install's sources ("The
-  registry"; as built: from the store).
+  registry").
 - **`schemas/`, the first build's form**: `schemas/<name>.json`, one
   schema a file; a module's in its own `schemas/`. No longer registered
   at deploy (removed with the request's new structure, 2026-11-26);
@@ -270,9 +305,9 @@ install on its own that includes all its dependencies"). The component,
   it depends on, its list holding the packages whose types it uses.
 - **Gathered by the registry**: every type the packages in the
   install's sources declare, loaded strictly into its `main`, a file a
-  type at its URI; a changed type under a URI it holds refused. As
-  built: from the store's placed packages; from the sources with the
-  next step. Variants not in it yet.
+  type at its URI; a changed type under a URI it holds refused; the
+  sources, the folders its packages manifest records. Variants not in
+  it yet.
 - **Held by an mrepo**: what it is given by the registry, kept in its
   `avro` layer, the runtime's three essential types its own from its
   deploy.
