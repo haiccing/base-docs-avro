@@ -358,8 +358,10 @@ but the type is the value type - that is the data payload".
 
 Built since: the registry as a component, its type data in its `main`;
 the `avro` layer in every mrepo, the runtime's three essential types in
-it; an attachment carrying its content, converted under the hood. Agreed and not built: a runtime asking the
-registry for a type it does not hold, through the link in its `avro` layer; variants; the
+it; an attachment carrying its content, converted under the hood; a
+runtime requesting a type it needs and does not hold of the registry,
+through the link in its `avro` layer, where a value is written. Agreed
+and not built: reading a value of a type not held; variants; the
 `avro` package; `mycelium-value-avro` retired into `mycelium-value` as
 the parked packages are brought over. The vision, `base-docs-vision`,
 "Type system" and "Solutions".
