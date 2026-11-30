@@ -104,7 +104,28 @@ for what is written from now on; checked once the schemas are there.
   "literally: all data records currently written since we haven't
   defined any higher level data structures yet"): the base `record`, its
   value of the type named in the record itself, its headers
-  ("Data in motion is fully self-contained").
+  ("Data in motion is fully self-contained"). **Within an mrepo** (the human, 2026-11-30: "the data change record
+  rule applies to mrepos only"; "At this moment all data internally is
+  'data in motion', change records. Once we have higher level data
+  structures there will be more of a mixture although the kafka record
+  will be the preferred 'mode of transport'. For the documentation, keep
+  it simple: data change record rule is confined to mrepo"): the rule is
+  an mrepo's; a package, a higher-level data structure, external and
+  trusted, is not under it.
+- **`base` runs on data change records** (the human, 2026-11-30: "the
+  reviewer proposes in conflict with the rules: base runs on data change
+  records. This is a constraint we have introduced as part of the build
+  boot process"): inside an mrepo every datum is a topic of data change
+  records; nothing is kept there as a file. A package's files (its
+  hooks, its types, its pages) are converted to records as they cross
+  in (`lay`, the registry's `load`). The constraint of the platform's
+  build and boot, its data in motion layer (`base-docs-haicc`, `boot`).
+  Built: the `runtime` layer's identity and service state; and
+  (2026-11-30, the second part) the hooks, the manifest of the packages
+  placed, the active protocols, the links' index, the registry link,
+  the types held (an mrepo's `avro/types`, the registry's `main`), each
+  one topic read by its latest record, its variant laid in. Not yet:
+  the `info` layer.
 - **The record a data container naming its content's type** (the human,
   2026-11-30: "So Kafka record is defined as a data container, not a
   data structure"; "We subtype against a container type because that is
@@ -160,6 +181,60 @@ for what is written from now on; checked once the schemas are there.
   variants within a structure by an AVRO union, future (the human: "the
   union is future ... A union allows a handler to determine the exact
   type and invoke a specific handler if needed").
+- **A delete, a tombstone** (the human, 2026-11-30: "yes, we need a
+  'delete' mechanism, as a general mechanism - not just protocol or
+  link"): a record with no value says its topic's datum is gone; so a
+  composed `<type>/record`'s `value` is `["null", T]`. Built
+  (2026-11-30): the composer in the runtime package's `types` test, the
+  packages' tests composing the same; every reader of a topic's latest
+  treats a tombstone as none.
+- **A document topic, updated by an array of changes** (the human,
+  2026-11-30: "why not keep links in one document and apply changes,
+  then post it as a new data change record?"; "You can do a helper that
+  updates with one or more links (always accept array). Read current,
+  remove or add, update offset and save as new record"; "It is JSON that
+  is parsed, object is amended and stringified again. with key
+  value:null it is a delete from document"): a topic whose value is a
+  document keyed by name (the active protocols, the hooks, the types
+  held) is changed by an array of `{ key, value }`: its latest
+  record's value parsed, each key set, a `value: null` deleted from the
+  document, the result written as a new record. Its value's type a
+  named record of one field holding the map (or, for the links' index,
+  the array): AVRO names neither maps nor arrays, and an object with the
+  array as its one property is like the array (the human, 2026-11-30, of the review's wrapper record: "it is another on of those 'is' versus 'is like' situations. A document that is an object and contains an array of links as a property satisfies the requirement?"); declared by
+  the package whose concern its content is (`hooks` and `link-index` the
+  runtime package's, `active-protocols` the protocol package's,
+  `held-types` the registry's). Built (2026-11-30):
+  `mycelium-topic-folder`'s `update(reader, topic, valueType, field,
+  changes)`, the new record returned for the caller to write by its own
+  writer, reading what is committed: the active protocols and the types
+  held changed so; the hooks a document replaced whole as they are
+  laid. The links' index is not changed so: it is to be generated from
+  all the links; until that selection is built, its helper adds and
+  removes a link by its mount point (`base-docs-package`,
+  `mrepo/links`).
+- **Offsets independent of commits** (the human, 2026-11-30: "why one
+  record per topic per commit? git with a slow heartbeat results in
+  checkpointing and committing folding into one but that does not mean
+  it is a general rule. For config changes - one commit per consistent
+  change, for request - will depend on activity. The tuning of this is
+  out of scope here, so any design with constraints around this is
+  unhelpful"; "a few identical records don't do any harm"): a record's
+  offset is given where it is written, `max(now, last + 1)` (under the
+  folder's lock on disk, the writing process's clock in a layer), so
+  any number of records go between commits; a repeat appends, identical
+  records allowed. Built (2026-11-30): `mycelium-topic-folder`'s `next`,
+  by `tick`, the writing process's clock.
+- **A topic is a folder** (the human, 2026-11-30: "I think the topics
+  you are dealing with are folders (and will remain for base) as they
+  are the vehicle for exchange on a swarm member and between swarm
+  member and host"; "mycelium-topic-folder tells us it is a topic
+  implemented on a folder"): records named by their offset in a folder,
+  on disk or in a layer; its code a module of its own,
+  `mycelium-topic-folder`. Built (2026-11-30): the streaming folder, its
+  lock and buckets, and the record helpers (`record`, `pathOf`, `next`,
+  `latest`, `update`) there; `mycelium-container-document` keeps its
+  folder of documents.
 - **Variants register structure on topics** (the human, 2026-11-29:
   "Variants are used to register structure on topics, needed for
   reflection into structure"; "internal code 'knows' its own topics, so
@@ -205,10 +280,19 @@ for what is written from now on; checked once the schemas are there.
   layer's (`runtime/identity`, `.../identity/record`;
   `runtime/service-state`,
   `haiccing/base-package-service/service-state/record`;
-  `runtime/hooks`, `.../hook/script`); none for `request/pending/default`
-  nor `request/execute`, folders. Read by nothing at runtime. No other
-  package lays variants yet (the structure check refuses them until the
-  first that needs them).
+  `runtime/hooks`, now `.../hooks/record`); none for
+  `request/pending/default` nor `request/execute`, folders. Read by
+  nothing at runtime. With the second part (2026-11-30), the runtime
+  package's also at `protocols`, `packages/manifest`, `links`,
+  `avro/types` and `avro/registry/link`, each the composed record of
+  its value's type (`.../active-protocols/record`,
+  `.../package-manifest/record`, `.../link-index/record`,
+  `.../held-types/record`, `.../link/record`); the registry
+  component's at its `main` (`.../held-types/record`); a link's at its
+  mount point (`main/host`, `.../link`), written by the runtime's
+  internal handler as a deploy makes it. A package lays the variants
+  of the layers it brings, one rule (`base-docs-package`, `mrepo`,
+  "Deploying an mrepo").
 - **A position's variant the type of what is there** (the human,
   2026-11-29, of a request's inner types, "agree" to: resolved, not
   registered; 2026-11-30: "A variant names the structure"): a topic's
@@ -324,23 +408,29 @@ for what is written from now on; checked once the schemas are there.
 - **Records first everywhere, documents as views** (the human,
   2026-11-29: "records first everywhere, documents as views"): every
   datum a topic of data change records, a document a view of its latest
-  record; the rule, `base-docs-vision`, "Mycelium". Built for the
-  `runtime` layer (2026-11-30): the identity and the service state
-  topics, a setting its topic's latest record; the hooks files, typed by
-  their folder's variant. The other layers not yet.
+  record; the rule, `base-docs-vision`, "Mycelium". Built
+  (2026-11-30): the `runtime` layer's topics (the identity, the service
+  state, the hooks), the active protocols, the packages manifest, the
+  links' index, the registry link, the types held, a setting its
+  topic's latest record; the `info` layer not yet ("`base` runs on data
+  change records").
 - **Built so far**: the link's type, `haiccing/base-package-runtime/link`
   (the base, the human: "shouldn't the base type be link, and registry a
-  variant?"); the variant's type and the variants (above); the record
-  naming its value's type; `json` and `value-type/json`; the runtime
-  layer's topics, `runtime/identity` (`identity`, written at deploy) and
+  variant?"), with what a mount point needs beside its URI, and the
+  links' index, `link-index`; the variant's type and the variants
+  (above); the record naming its value's type, a composed record's
+  value `["null", T]`; `json` and `value-type/json`; the runtime layer's
+  topics, `runtime/identity` (`identity`, written at deploy),
   `runtime/service-state` (`haiccing/base-package-service/service-state`,
   its first record laid by the package that defines the mrepo, the last
-  of its list, stamped
-  as it is laid), and the hooks (`hook/script`). Not yet: the other
-  layers' data brought to records (`main`'s data, a layer's
-  `.layer.json`, the shortcuts, the `links` layer's records, the
-  packages manifest, the link, the `protocols` and `info` layers), their
-  variants laid in.
+  of its list, stamped as it is laid) and `runtime/hooks` (`hooks`, the
+  document of `hook/script` by transition); the active protocols
+  (`haiccing/base-package-protocol/active-protocols`, each a
+  `protocol-config`); the packages manifest
+  (`haiccing/base-package-boot/package-manifest`); the registry link;
+  the types held (`haiccing/base-component-avro-registry/held-types`).
+  Not yet: `main`'s data (its kinds, the shortcuts), a layer's
+  `.layer.json`, the `info` layer, brought to records.
 - **A time is ISO 8601 text in JSON**, milliseconds in AVRO
   (`timestamp-millis`): a record's `timestamp`, a log entry's `time`.
 - **Bytes are base64 text in JSON and in memory**, bytes in AVRO, a
@@ -416,6 +506,13 @@ context."
   and declares none. The schemas the first build put in modules
   (`record`, `json`, `request`, `data`) are that build's, to be declared
   by packages.
+- **A type is the package's whose concern its content is** (the human,
+  2026-11-30: "The fact that the runtime deals with it doesn't mean it
+  should be in the runtime. The same for commisioning - it is a runtime
+  concern, but only for the execution not the contents"): not the
+  package of the code that executes or reads it. A protocol's config is
+  the protocol package's, the manifest of the packages placed the boot
+  package's, though the runtime reads both.
 - **A core type is unique in the family** (the human, 2026-11-25: "We
   will enforce that within a package family (base for the current)"):
   its name without a namespace is declared once, by one package; the
@@ -600,12 +697,14 @@ install on its own that includes all its dependencies"). The component,
   `types/`; each package self-contained, an install on its own with all
   it depends on, its list holding the packages whose types it uses.
 - **Gathered by the registry**: every type the packages in the
-  install's sources declare, their `types/` at any depth, loaded strictly into its `main`, a file a
-  type at its URI; a changed type under a URI it holds refused; the
+  install's sources declare, their `types/` at any depth, loaded
+  strictly into its `main`, one topic, the types held by URI
+  (`held-types`); a changed type under a URI it holds refused; the
   sources, the folders its packages manifest records. Variants not in
   it yet.
 - **Held by an mrepo**: what it is given by the registry, kept in its
-  `avro` layer; nothing preloaded ("Build time and runtime apart").
+  `avro` layer, one topic, `avro/types` (`held-types`); nothing
+  preloaded ("Build time and runtime apart").
 
 ## Is and is-like
 
@@ -676,16 +775,21 @@ compatibility ("Build time and runtime apart"); the variants' second
 step's first part (2026-11-30): the record a data container naming its
 value's type in its headers, `json` and its subtypes, the runtime layer
 as records (its identity and service state topics, the hooks typed),
-the registry gathering `types/` at any depth.
+the registry gathering `types/` at any depth; the variants' second
+step's second part (2026-11-30): the hooks, the active protocols, the
+packages manifest, the links' index, the registry link and the types
+held as records, their variants laid in; a tombstone; a document topic
+updated by its helper; offsets from the writing process's clock; a
+topic a folder, `mycelium-topic-folder`.
 
 Agreed and not built:
 
-- **Variants, the second step, the rest**: the other layers' data
-  brought to records (`protocols`, `packages`, `info`, `links`, the
-  registry link, `main` with its kinds and shortcuts, the `.layer.json`
-  declarations), their variants laid in; the offset the arrival time
-  with a digit added; the logical layer reading variants and the
-  mapping of types to handlers, the registry's.
+- **Variants, the second step, the rest**: the `info` layer's data,
+  `main` with its kinds and shortcuts, the `.layer.json` declarations
+  brought to records; the offset the arrival time with a digit added;
+  the logical layer reading variants and the mapping of types to
+  handlers, the registry's; the links' index generated from all the
+  links.
 - **Records first everywhere, documents as views** (`base-docs-vision`,
   "Mycelium").
 - **Reading a value of a type not held.**
