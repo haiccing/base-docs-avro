@@ -388,10 +388,12 @@ runtime package's types (`haiccing/base-package-runtime`, `types/`):
    stream's record with its value is a variant of it, its value the
    stream's type. Read by what carries records.
 2. **The request**, self-contained: its `command`, the line as typed;
-   who asked and where its answer goes (`from`, `to`, `reply`,
-   `origin`); its `form`, the command as understood, its flags a record,
-   a field a flag; its `processing` (log, metrics, what it changed, what
-   it waits for, the request it became where it was sent on, a link);
+   who asked and where its answer goes (`from`, `to`, `reply`); its
+   `number`, given as it is admitted; a subrequest's `parent`
+   (`{ mrepo, number }`); `sent`, where its subrequest went and its
+   confirmation, a link (`{ at, mrepo, folder, offset }`); its `form`,
+   the command as understood, its flags a record, a field a flag; its
+   `processing` (log, metrics, what it changed, how it waits, `{ resume }`);
    what is `returned`: `done` or `failed`, a message in natural
    language, its attachments.
 3. **An attachment**, data that is the product, a wrapper, one fixed
