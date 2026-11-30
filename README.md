@@ -36,6 +36,23 @@ contracts").
 - **One schema, every form**: a document in git stays JSON, a record in a
   topic is AVRO's binary, both typed by the same schema.
 
+## Our AVRO profile
+
+The subset of AVRO the family uses (the human, 2026-11-30: "AVRO in a
+way is too sophisticated for 'mainsteam' use, so what often is labeled
+as AVRO is a very restricted subset (specially when using schema
+registry)"):
+
+- **Used**: named records; enums; arrays; maps; `["null", T]` unions;
+  `timestamp-millis`; our logical types, `base64` and `json`, on named
+  records (`json`) and bytes (`base64`); resolution by core name ("Is and
+  is-like"); one level of composition ("Data shapes").
+- **Not used until decided**: a new logical type on a primitive (its
+  name is lost on it), beyond `timestamp-millis` (on `long`) and
+  `base64` (on `bytes`); unions of several named types; aliases but a rename;
+  deeper composition; AVRO's JSON encoding for documents ("Documents
+  stay plain JSON").
+
 ## The family
 
 The scope of consistency (the human, 2026-11-21: "We develop within a
@@ -65,12 +82,12 @@ for what is written from now on; checked once the schemas are there.
 - **Absent and `null` mean the same**: a missing field takes its
   default; nothing hangs on the difference.
 - **Integers up to 2^53**; ids and counters beyond, strings.
-- **No free-form JSON, no "any"**: every field of a concrete type. A
-  value whose type is not in the structure names it: a record its
-  value's by URI ("Data in motion is fully self-contained", below; not
-  built), an attachment its content's by its `type`. (The first build's
-  declared `json` type, `mycelium-value-avro/json`, is not used by what
-  is brought to the request.)
+- **No free-form JSON, no "any"**, but as an encapsulated type: every
+  field of a concrete type; JSON only as a JSON encapsulated type (below),
+  its content of a declared type. A value whose type is not in the
+  structure names it: a record its value's by URI, in its headers ("Data
+  in motion is fully self-contained"), an attachment its content's by
+  its `type`.
 - **All data within an mrepo is under schema contract** (the human,
   2026-11-28: "the documentation needs to state the rule: all data
   within an mrepo is under schema contract"; "It doesn't matter if it
@@ -86,8 +103,63 @@ for what is written from now on; checked once the schemas are there.
   record wrapped as they are streaming data and data change records";
   "literally: all data records currently written since we haven't
   defined any higher level data structures yet"): the base `record`, its
-  value of the type its position's variant registers (below), named in
-  the record itself ("Data in motion is fully self-contained").
+  value of the type named in the record itself, its headers
+  ("Data in motion is fully self-contained").
+- **The record a data container naming its content's type** (the human,
+  2026-11-30: "So Kafka record is defined as a data container, not a
+  data structure"; "We subtype against a container type because that is
+  what it handlers recognise and how it is physically stored. Kafka
+  record is type of JSON container"): where it is (`topic`, `offset`),
+  when it was made (`timestamp`), its payload (`key`, `value`) described
+  by its `headers`. Its base holds no value (the human: "why the
+  constraint of a fixed field?"): a reader with the base reads the
+  container, its headers among it, the value then by its type; a record
+  with its value of a known type is a composition, named by the rule
+  (`haiccing/base-package-runtime/request/record`, "Names"). Built
+  (2026-11-30): every record written names its value's type,
+  `"headers": { "valueType": "haiccing/base-package-runtime/request" }`.
+- **The headers, a map of `json`, keyed by a subtype's variant name**
+  (the human: "Header: map of string to JSON? I think that should do
+  it"; "the key is a type name and that allows us to map a handler"; of
+  `"valueType": "<URI>"`, it stays so): a header's value a JSON value,
+  of the declared subtype of `json` its key names; the key the subtype's
+  variant name (the part of its URI before its core name `json`) in
+  data-name form, unique among the family's `json` subtypes (the human:
+  "since this is within family scope we can uniquely namespace them with
+  one namespace for external use"; inside, a type's internal URI keeps
+  its package). Today one: `valueType`, of
+  `haiccing/base-package-runtime/value-type/json`, a declared type's
+  internal URI. The key's uniqueness check is not built ("Core types").
+- **JSON encapsulated types** (the human: "valueType is JSON base type,
+  but also subtyped for schema and handler"; "Does that mean that we
+  have defined JSON encapsulated types?"): `json`
+  (`haiccing/base-package-runtime/json`) a base type, physically JSON,
+  its content typed by a declared subtype (`<variant>/json`), which says
+  what its value is and is what its handler is mapped by; the mechanism
+  attachments of JSON will use. In the record form (the human: "I agree
+  with the record form"): a named record of one string, `text`, its
+  logical type `json` (`mycelium-avro`): in JSON and in memory the value
+  itself, in AVRO's binary its JSON text, byte for byte a string's. The
+  record form keeps a subtype's name, so its fingerprint is its own (a
+  logical type on a primitive loses its name in `avsc`); a subtype's
+  `of` (`value-type/json`: `avro/string`) says what its content reads
+  as, outside the contract form and the fingerprint, read by the
+  declaring package's test.
+- **A type logical, a physical form the storage's or a container's**
+  (the human: "do we need to amend our types and split between storage
+  that is physical and data type that is logical"; "Ok"): a declared
+  type is logical, what the data means; a physical form is the
+  storage's (an encoding per storage) or a container's description of
+  its payload, written when it can vary. Built: the value's logical type
+  only; a record's physical type and its key's not yet.
+- **One level of composition** (the human: "an avro schema contract
+  deals with one data structure accompanied by metadata. I don't think
+  there is a need to keep subtyping: request.container is sufficient and
+  variants within request can be dealt with at request level"): a
+  contract one data structure with its metadata, `request/record`;
+  variants within a structure by an AVRO union, future (the human: "the
+  union is future ... A union allows a handler to determine the exact
+  type and invoke a specific handler if needed").
 - **Variants register structure on topics** (the human, 2026-11-29:
   "Variants are used to register structure on topics, needed for
   reflection into structure"; "internal code 'knows' its own topics, so
@@ -96,46 +168,65 @@ for what is written from now on; checked once the schemas are there.
   `avro` layer, so code that does not know a topic can reflect on its
   structure; code that writes its own topics writes by the types it
   knows.
-- **A variant, for now, a type's use at a position** (the human:
-  "variants are mainly use of types, but will include local schema as
-  well. Currently use of types is sufficient"):
-  `avro/variants/<position>`, the position as it is addressed, its
-  plane's prefix with it (the human, 2026-11-29: "variants would live
-  at avro/variants/haicc/inbox and outbox. These register the use of a
-  type"; `avro/variants/haicc/inbox`, `/haicc/outbox`,
-  `/request/done`; first written `<type>/<position>`), its data the type in use by its URI, `{ "type":
-  "haiccing/base-package-runtime/request" }`, the value's type (the
-  envelope the same everywhere); no fingerprint (the human:
+- **A variant names what is at its position** (the human: "variants
+  are mainly use of types, but will include local schema as well.
+  Currently use of types is sufficient"; "A variant names the
+  structure"): `avro/variants/<position>`, the position as it is
+  addressed, its plane's prefix with it (the human, 2026-11-29:
+  "variants would live at avro/variants/haicc/inbox and outbox. These
+  register the use of a type"), its data the type of what is there by its
+  URI, `{ "type": "haiccing/base-package-runtime/request/record" }`: a
+  topic's records, a folder's files; no fingerprint (the human:
   "fingerprint are not important, they are important between installs,
   so only need to be on the type definition"). A local schema is not
-  written there: an amended schema is declared as a type first (next
-  but one, "Every schema a type, every use a variant"). Structure a package's setup lays comes with its variants (the
-  human: "Where structure is part of the package setup it will be
-  accompanied by variants in the avro layer"). The registry does not
-  gather variants (the human: "not in scope at the moment").
+  written there: an amended schema is declared as a type first ("Every
+  schema a type, every use a variant"). Structure a package's setup
+  lays comes with its variants (the human: "Where structure is part of
+  the package setup it will be accompanied by variants in the avro
+  layer"). The registry does not gather variants (the human: "not in
+  scope at the moment"). A topic is declared by its variant; a folder
+  with none is a folder, no declared constraints (the human, of pending
+  and execute: "Treat them as folders without declared constraints").
 - **Every schema a type, every use a variant** (the human, 2026-11-29,
   "ok", of: "all variants that define an amended schema are registered
   as type first and their use registered afterwards"): an amended
   schema is a type, in `avro/types/` at its URI ("Names": a variant
   named from its base), held as any type is; its use is the entry at
   its position in `avro/variants/`, naming it by URI, never a schema. A
-  variant with its base's schema is not declared: its use names the
-  base.
-- **A position's variant the type every record there is** (the human,
-  2026-11-29: "the variant 'is' the base type for inbox. It has to be a
-  request"; of a request's inner types, "agree" to: resolved, not
-  registered): the inbox's is the base `request` (above). Types named inside the data (an attachment's `type`) are
-  resolved where they are used and held as types, no variant of their
-  own; a position bound to one inner type names the composed type
-  ("Names").
+  declared variant where it has a meaning of its own (`hook/script`, a
+  hook, not any script), its own name and fingerprint; a composition
+  (`request/record`) by the rule, not declared.
+- **Built, the variants** (2026-11-30; the second part, the same day):
+  the variant's type, `haiccing/base-package-runtime/variant` (`{ type }`,
+  a type's URI); the runtime package's setup lays, in every mrepo it is
+  in, the three request topics' (`avro/variants/haicc/inbox`,
+  `/haicc/outbox`, `/request/done`, each `{ "type":
+  "haiccing/base-package-runtime/request/record" }`) and the runtime
+  layer's (`runtime/identity`, `.../identity/record`;
+  `runtime/service-state`,
+  `haiccing/base-package-service/service-state/record`;
+  `runtime/hooks`, `.../hook/script`); none for `request/pending/default`
+  nor `request/execute`, folders. Read by nothing at runtime. No other
+  package lays variants yet (the structure check refuses them until the
+  first that needs them).
+- **A position's variant the type of what is there** (the human,
+  2026-11-29, of a request's inner types, "agree" to: resolved, not
+  registered; 2026-11-30: "A variant names the structure"): a topic's
+  is its records' type, the composed record (the inbox's,
+  `request/record`). Types named inside the data (an attachment's
+  `type`, a header's subtype) are resolved where they are used and held
+  as types, no variant of their own.
 - **Internal is trusted** (the human, 2026-11-29: "This is allowed
   because we are in a trusted environment"; "Writers into the inbox are
   trusted"): within an install every writer is trusted, so nothing
   written there is checked again where it is read; correctness comes
   from the writer (next, "Reading and writing"). A check belongs only at a boundary where
   an untrusted writer comes in: anything external, no assumption made
-  of it even of the same family, through an RPC server later. Not built yet: the inbox still checks a record by its types
-  (`mrepo-base-request`, `wrong`), removed when variants are laid in (next).
+  of it even of the same family, through an RPC server later. Built
+  (2026-11-30): the inbox checks no type (its check removed as the
+  variants were laid in); a record that cannot be taken in at all, one
+  that does not read or holds no request, is completed failed with the
+  error inside (`base-docs-hdlc`, "Single concern").
 - **Reading and writing** (the human, 2026-11-29: "You can read JSON or
   js that is compatible without the schema, but not AVRO containers.
   When writing you always need the schema. This is allowed because we
@@ -157,6 +248,31 @@ for what is written from now on; checked once the schemas are there.
   (`base-docs-hdlc`, "Validation"). The schema is used to write only
   where the code cannot be checked so: a value whose type the data
   names (an attachment's content, AVRO's binary by its type).
+- **Build time and runtime apart** (the human, 2026-11-30: "schemas
+  that are implemented in code - fixed - are checked at build time, not
+  runtime. So if we have 'rigid' code for the 'bootstrapping' schemas
+  then none need preloading. This follows from our rule: need only, we
+  work in a trusted environment. Hardcoding avoids the need. And the
+  platform has a clear separation between build time and runtime type
+  checking"): a fixed structure in code (the record, the request, an
+  attachment's wrapper, the registry's answer as the runtime reads it)
+  is read and written by code made for it, checked against its declared
+  type at build time, in the tests; no schema held for it at runtime.
+  At runtime, the types in the `avro` layer are for what the code does
+  not know: a value whose type its data names. So nothing is preloaded
+  (`base-docs-package`, `mrepo/avro`, "Its types"). Built
+  (2026-11-30): no types laid in at deploy; the record, the request and
+  an attachment's wrapper checked in the runtime package's `types`
+  test, the registry's answer, its fixed writer and reader, in the
+  registry component's. **A build-time check
+  is compatibility, not strictness** (the human, 2026-11-30: "build time
+  type checking will end up that is passes as a 'compatible' schema,
+  not strict. And this is fine, that is the way AVRO and we work"):
+  the code's structure passes where it reads as its declared type by
+  AVRO's resolution ("Is and is-like": a field it does not name
+  skipped, one missing from its default), not by a strict match: one
+  function, `mycelium-avro`'s `compatible(type, value)`, `valid` its
+  strict twin.
 - **The platform gives correct contract information** (the human,
   2026-11-29, of the registry's answer typed `avro/string`: "But the
   schema of an AVRO schema is not string, isn't it?"; "The platform
@@ -167,7 +283,11 @@ for what is written from now on; checked once the schemas are there.
   platform's concern, using it the receiver's. So the registry declares
   the type of the schema it attaches,
   `haiccing/base-component-avro-registry/schema`, not `avro/string`.
-  Not built: today `avro-registry/get` types it `avro/string`.
+  Built (2026-11-30): a record of one field, `text`, the schema's JSON
+  text (a schema's own form, no any); `avro-registry/get` attaches by
+  it, its wrapper built by a fixed writer, the bootstrapping exception
+  to an action handing over a value; a runtime reads it by a fixed
+  reader.
 - **Data in motion is fully self-contained** (the human, 2026-11-29:
   "All data in motion must be fully self contained, that is a rule.
   Kafka records are data in motion, even when stored in topics"): a
@@ -178,9 +298,9 @@ for what is written from now on; checked once the schemas are there.
   (not in scope ATM)"): inside an install a record names its type by
   its URI; crossing out of it, it carries the schema whole (not in
   scope now). The variant still registers the topic's structure
-  ("Variants register structure on topics"). Not built: today's JSON
-  records (the boxes, `request/done`) carry no type; how a record
-  carries its type comes after variants are laid in.
+  ("Variants register structure on topics"). Built (2026-11-30): a
+  record names its value's type in its headers, `valueType`, a declared
+  type's internal URI.
 - **Within a family the URI, across families the fingerprint** (the
   human, 2026-11-29: "No fingerprint internally. Only internal is in
   scope, but this can be a large swarm with many members. Internal
@@ -204,19 +324,32 @@ for what is written from now on; checked once the schemas are there.
 - **Records first everywhere, documents as views** (the human,
   2026-11-29: "records first everywhere, documents as views"): every
   datum a topic of data change records, a document a view of its latest
-  record; the rule, `base-docs-vision`, "Mycelium". Not built.
+  record; the rule, `base-docs-vision`, "Mycelium". Built for the
+  `runtime` layer (2026-11-30): the identity and the service state
+  topics, a setting its topic's latest record; the hooks files, typed by
+  their folder's variant. The other layers not yet.
 - **Built so far**: the link's type, `haiccing/base-package-runtime/link`
   (the base, the human: "shouldn't the base type be link, and registry a
-  variant?"). Not yet: the records written today in the envelope and
-  under contract (`main`'s data, a layer's `.layer.json`, the
-  shortcuts, the `links` layer's records, the packages manifest, the
-  link), their variants laid in: next.
+  variant?"); the variant's type and the variants (above); the record
+  naming its value's type; `json` and `value-type/json`; the runtime
+  layer's topics, `runtime/identity` (`identity`, written at deploy) and
+  `runtime/service-state` (`haiccing/base-package-service/service-state`,
+  its first record laid by the package that defines the mrepo, the last
+  of its list, stamped
+  as it is laid), and the hooks (`hook/script`). Not yet: the other
+  layers' data brought to records (`main`'s data, a layer's
+  `.layer.json`, the shortcuts, the `links` layer's records, the
+  packages manifest, the link, the `protocols` and `info` layers), their
+  variants laid in.
 - **A time is ISO 8601 text in JSON**, milliseconds in AVRO
   (`timestamp-millis`): a record's `timestamp`, a log entry's `time`.
 - **Bytes are base64 text in JSON and in memory**, bytes in AVRO, a
   logical type of the engine's (`base64`): an attachment's `content`.
   Strict: text that does not decode and encode back to itself is
   refused.
+- **JSON is the value itself in JSON and in memory**, its text in AVRO,
+  a logical type of the engine's (`json`, on a named record): a header's
+  value; "JSON encapsulated types", above.
 - **Values that are names stay strings**: kinds, positions, URI parts
   (they have hyphens; an AVRO enum's symbols cannot).
 - **Documents stay plain JSON**, validated as values against their
@@ -288,6 +421,16 @@ context."
   its name without a namespace is declared once, by one package; the
   package's namespace is its base variant's. A rule for what is
   written; its check is not built.
+- **Every type and subtype unique by its name, without a namespace**
+  (the human, 2026-11-30: "condition 2: I think the reviewer didn't realise that type and subtypes are all unique without namespace. The levels are in the sequence of creating variants. Is the documentation not clear on this?"; "so we need to make that clear, because that is how we are going to operate for the implementation of the base family. We can evaluate how successful it is when that is done"): within the family a type's name and each of its
+  subtypes' names is declared once, so a name alone says which it is;
+  the package namespace inside the family (a type's internal URI keeps
+  its package), one namespace for the family outside it. A URI's levels
+  are the sequence its variants were made in: the base, then its
+  variant, then a variant of that (`script`, `hook/script`,
+  `boot/hook/script`), the newest outermost, the core name last; not a
+  structure, and not limited in depth. How the `base` family is
+  implemented; how well it serves, evaluated once it is.
 - **A variant keeps the core type's name**, the last segment of its full
   name, whether its schema is the base's, derived from it, or its own:
   the namespace alone says which variant it is ("Names").
@@ -334,9 +477,19 @@ within our system and carry a compatible AVRO name 'under the hood'").
   name, then the core name (`haiccing/base-package-runtime/<variant>/record`).
   The plain mapping, no special case; the core name last, so AVRO reads
   the variant as its base; the same name, schema and fingerprint
-  wherever it is made; told from a declared type by its length (more
-  than `<org>/<package>/<name>`). A base with two open parts filled at
+  wherever it is made; told from a declared type by where it is
+  declared: a URI declared in a package's `types/` is a type, any other
+  is composed by this rule (below). A composed name and a declared
+  variant can have the same shape (`<pkg>/identity/record`,
+  `<pkg>/<variant>/record`); the declared one is the type. A base with two open parts filled at
   once is not named by this yet: nothing needs it.
+- **A URI declared in a package's `types/` is a type, any other is
+  composed** (the human, 2026-11-30, of `hook/script`: "I agree"): a
+  declared type at `types/<name>.avsc`, a declared variant below its
+  base's folder (`types/hook/script.avsc`,
+  `haiccing/base-package-runtime/hook/script`,
+  `haiccing.basePackageRuntime.hook.script`); a URI declared nowhere is
+  composed by the rule above (`request/record`), one level.
 - **Named once, where it is declared**: the record and the request are
   used by every package and declared by one, the runtime package
   (`haiccing/base-package-runtime/record`). A type is a package's,
@@ -355,7 +508,11 @@ within our system and carry a compatible AVRO name 'under the hood'").
   defaults, aliases and logical types, which change how data is read;
   here they are part of the identity, only the descriptions are not. A
   schema never changes; a new version in the family is a new type
-  name, its own URI (the human, 2026-11-29: "New version in family=new type name";
+  name, its own URI, a rule of runtime (the human, 2026-11-30: "that rule
+  is runtime. During development of base, where we are refactoring code
+  the type is updated, URI remains": while `base` is developed a type
+  changed keeps its URI; "new version, new type name" is between
+  installs) (the human, 2026-11-29: "New version in family=new type name";
   "Fingerprint on type"; "Make no assumptions about external even if
   same family"; "Everything we are doing now is internal"); the registry refuses another
   fingerprint under a URI it holds. The form includes the full name: a variant has its own
@@ -372,7 +529,7 @@ within our system and carry a compatible AVRO name 'under the hood'").
   bytes, the value), a topic not bound to one schema
   (`mycelium-value-avro`). Superseded within the family: a record names
   its type by URI, no fingerprint ("Data shapes", "Data in motion is
-  fully self-contained"; not built). The plain form, the value's bytes
+  fully self-contained"). The plain form, the value's bytes
   alone, is `mycelium-value`'s.
 
 ## The cascade
@@ -383,10 +540,11 @@ optional depending on the context"): each level a schema of its own,
 self-contained, knowing nothing of the one around it. As built, the
 runtime package's types (`haiccing/base-package-runtime`, `types/`):
 
-1. **The record**, the transport's envelope, Kafka's: `topic`, `key`,
-   `offset`, `timestamp`, `headers`. Its base holds no value: a
-   stream's record with its value is a variant of it, its value the
-   stream's type. Read by what carries records.
+1. **The record**, a data container, Kafka's: `topic`, `key`, `offset`,
+   `timestamp`, `headers`, a map of `json` naming its value's type
+   (`valueType`). Its base holds no value: a record with its value of a
+   known type is a composition, its value that type. Read by what
+   carries records.
 2. **The request**, self-contained: its `command`, the line as typed;
    who asked and where its answer goes (`from`, `to`, `reply`); its
    `number`, given as it is admitted; a subrequest's `parent`
@@ -399,9 +557,8 @@ runtime package's types (`haiccing/base-package-runtime`, `types/`):
 3. **An attachment**, data that is the product, a wrapper, one fixed
    type: its `name`, its `type` (a type's URI, always), its `content`
    (AVRO's binary of the value by that type; base64 text in JSON), or
-   where its value is when it is not carried (`at`). Today the one
-   place a value names its type (a record to name its value's: "Data
-   shapes", not built). Written and read under the hood: an action
+   where its value is when it is not carried (`at`). A value naming its
+   type, as a record names its value's in its headers ("Data shapes"). Written and read under the hood: an action
    hands over a value and is handed a value; an mrepo that passes an
    answer on carries the bytes and needs nothing of their type.
 
@@ -414,7 +571,9 @@ not copied.
 A package carries its types; where it is deployed they are known.
 
 - **`types/`, its core types**: `types/<name>.avsc`, the base schema of
-  each core type the package declares, a `doc` on it and on every field;
+  each core type the package declares, a declared variant below its base's folder, a folder
+  for each variant in the sequence it was made (`types/hook/script.avsc`; any
+  depth: "Every type and subtype unique by its name"), a `doc` on it and on every field;
   a `README.md` beside them, a line each
   (`haiccing/base-package-rns/types/lookup-entry.avsc`,
   `haiccing.basePackageRns.lookupEntry`). Declared once, here;
@@ -441,13 +600,12 @@ install on its own that includes all its dependencies"). The component,
   `types/`; each package self-contained, an install on its own with all
   it depends on, its list holding the packages whose types it uses.
 - **Gathered by the registry**: every type the packages in the
-  install's sources declare, loaded strictly into its `main`, a file a
+  install's sources declare, their `types/` at any depth, loaded strictly into its `main`, a file a
   type at its URI; a changed type under a URI it holds refused; the
   sources, the folders its packages manifest records. Variants not in
   it yet.
 - **Held by an mrepo**: what it is given by the registry, kept in its
-  `avro` layer, the runtime's preload its own from its deploy
-  (`base-docs-package`, `mrepo/avro`, "Its types").
+  `avro` layer; nothing preloaded ("Build time and runtime apart").
 
 ## Is and is-like
 
@@ -478,9 +636,16 @@ but the type is the value type - that is the data payload".
 
 - **A Kafka record's structure**: every topic's records are the record
   ("The cascade"); what a topic holds is its value's core type.
-- **Named by its type**: `request-summary`, never a generic word
-  ("log"); whose it is, is where it is (a peer mrepo's
-  `request-summary` topic).
+- **Named by its type, by an algorithm** (the human, 2026-11-30: "I
+  think that constraint is unnecessary, you can use it as a naming
+  algorithm"): `request-summary`, never a generic word ("log"); the
+  runtime layer's `runtime/identity` (of `identity`),
+  `runtime/service-state` (of `service-state`); whose it is, is where it
+  is (a peer mrepo's `request-summary` topic).
+- **Single partition, offset indexing** (the human: "For base we start
+  with single partition topic with offset indexing"): a topic's records
+  by offset only, a file each under its offset, 13 digits; a setting the
+  latest record of its topic.
 
 ## What stays JSON
 
@@ -488,33 +653,39 @@ but the type is the value type - that is the data payload".
   they are ("Internal is trusted", "Reading and writing").
 - **The request layers, the inbox and the outbox** (`haicc/inbox`,
   `haicc/outbox`): JSON documents, a
-  record around a request, written by their types; today still checked
-  at the inbox by them, strict, until it is removed, when variants are laid in. The same structure in JS,
+  record around a request, written by code made for their types,
+  checked against them at build time; not checked where they are read
+  ("Internal is trusted"). The same structure in JS,
   JSON and AVRO. An attachment's content inside them is AVRO's binary,
   as base64 text.
 
 ## What is next
 
 Built since: the registry as a component, its type data in its `main`;
-the `avro` layer in every mrepo, the runtime's preload in it (today the
-three); an attachment carrying its content, converted under the hood; a
-runtime requesting a type it needs and does not hold of the registry,
-through the link in its `avro` layer, where a value is written; the
-boxes moved to the `haicc` plane, `haicc/inbox` and `haicc/outbox`
-(`base-docs-vision`, "Request realms"), where the variants will be laid
-in.
+the `avro` layer in every mrepo; an attachment carrying its content,
+converted under the hood; a runtime requesting a type it needs and does
+not hold of the registry, through the link in its `avro` layer, where a
+value is written; the boxes moved to the `haicc` plane, `haicc/inbox`
+and `haicc/outbox` (`base-docs-vision`, "Request realms"); the variants'
+first step (2026-11-30): the request layers' variants laid in at
+`avro/variants/<position>` ("Data shapes"), the inbox check removed
+("Internal is trusted"), the registry declaring the type of the schema
+it attaches ("The platform gives correct contract information"),
+nothing preloaded, the written records checked at build time by
+compatibility ("Build time and runtime apart"); the variants' second
+step's first part (2026-11-30): the record a data container naming its
+value's type in its headers, `json` and its subtypes, the runtime layer
+as records (its identity and service state topics, the hooks typed),
+the registry gathering `types/` at any depth.
 
 Agreed and not built:
 
-- **Variants**: variants laid in at `avro/variants/<position>`
-  ("Data shapes"); the inbox check (`wrong`) removed ("Internal is
-  trusted"); the registry declaring the type of the schema it attaches,
-  `haiccing/base-component-avro-registry/schema`, and the runtime
-  preloading it ("The platform gives correct contract information";
-  `base-docs-package`, `mrepo/avro`, "Its types"); its second step, a
-  record naming its type by URI ("Data in motion is fully
-  self-contained"); the records written today brought into the envelope
-  and under contract ("Built so far").
+- **Variants, the second step, the rest**: the other layers' data
+  brought to records (`protocols`, `packages`, `info`, `links`, the
+  registry link, `main` with its kinds and shortcuts, the `.layer.json`
+  declarations), their variants laid in; the offset the arrival time
+  with a digit added; the logical layer reading variants and the
+  mapping of types to handlers, the registry's.
 - **Records first everywhere, documents as views** (`base-docs-vision`,
   "Mycelium").
 - **Reading a value of a type not held.**
@@ -522,4 +693,5 @@ Agreed and not built:
   `mycelium-value` as the parked packages are brought over.
 
 Not in scope: a record crossing out of the install with its schema
-whole. The vision, `base-docs-vision`, "Type system" and "Solutions".
+whole. The vision, `base-docs-vision`, "Type system"; the boot's
+layers and stages, `base-docs-haicc`, `boot`.
