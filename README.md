@@ -171,8 +171,14 @@ for what is written from now on; checked once the schemas are there.
   that is physical and data type that is logical"; "Ok"): a declared
   type is logical, what the data means; a physical form is the
   storage's (an encoding per storage) or a container's description of
-  its payload, written when it can vary. Built: the value's logical type
-  only; a record's physical type and its key's not yet.
+  its payload, written when it can vary. Built: the value's logical type;
+  a record's storage by a declared variant of the record (the human,
+  2026-12-01: "I expect a type that does so"): `stream/record`, a
+  record of a stream, kept in folders by its offset's digits, what a
+  topic's variant names (`request/stream/record`) so that code that does
+  not know the topic reads it by its storage (`base-docs-xpath`,
+  "Structure at a medium transition"); any other record, a flat topic.
+  A key's physical type not yet.
 - **One level of composition** (the human: "an avro schema contract
   deals with one data structure accompanied by metadata. I don't think
   there is a need to keep subtyping: request.container is sufficient and
@@ -276,20 +282,25 @@ for what is written from now on; checked once the schemas are there.
   a type's URI); the runtime package's setup lays, in every mrepo it is
   in, the three request topics' (`avro/variants/haicc/inbox`,
   `/haicc/outbox`, `/request/done`, each `{ "type":
-  "haiccing/base-package-runtime/request/record" }`) and the runtime
+  "haiccing/base-package-runtime/request/stream/record" }`: a stream's
+  record carrying a request, `stream/record` a declared variant of the
+  record by its storage, 2026-12-01) and the runtime
   layer's (`runtime/identity`, `.../identity/record`;
   `runtime/service-state`,
   `haiccing/base-package-service/service-state/record`;
   `runtime/hooks`, now `.../hooks/record`); none for
-  `request/pending/default` nor `request/execute`, folders. Read by
-  nothing at runtime. With the second part (2026-11-30), the runtime
+  `request/pending/default` nor `request/execute`, folders. Read at
+  runtime by XPath, for code that does not know a topic (a topic
+  recognised by its variant, 2026-12-01, `base-docs-xpath`, "Structure
+  at a medium transition"); internal code knows its own and does not
+  read them. With the second part (2026-11-30), the runtime
   package's also at `protocols`, `packages/manifest`, `links`,
   `avro/types` and `avro/registry/link`, each the composed record of
   its value's type (`.../active-protocols/record`,
   `.../package-manifest/record`, `.../link-index/record`,
   `.../held-types/record`, `.../link/record`); with the runtime
   ring's first step (2026-12-01), at `xpath/log`,
-  `.../xpath-request/record`, an `XPathRequest` completed; the registry
+  `.../xpath-request/stream/record`, an `XPathRequest` completed; the registry
   component's at its `main` (`.../held-types/record`); a link's at its
   mount point (`main/host`, `.../link`), written by the runtime's
   internal handler as a deploy makes it. A package lays the variants
@@ -298,8 +309,8 @@ for what is written from now on; checked once the schemas are there.
 - **A position's variant the type of what is there** (the human,
   2026-11-29, of a request's inner types, "agree" to: resolved, not
   registered; 2026-11-30: "A variant names the structure"): a topic's
-  is its records' type, the composed record (the inbox's,
-  `request/record`). Types named inside the data (an attachment's
+  is its records' type, the composed record (the inbox's, a stream's
+  record carrying a request, `request/stream/record`). Types named inside the data (an attachment's
   `type`, a header's subtype) are resolved where they are used and held
   as types, no variant of their own.
 - **Internal is trusted** (the human, 2026-11-29: "This is allowed
@@ -582,7 +593,10 @@ within our system and carry a compatible AVRO name 'under the hood'").
   declared: a URI declared in a package's `types/` is a type, any other
   is composed by this rule (below). A composed name and a declared
   variant can have the same shape (`<pkg>/identity/record`,
-  `<pkg>/<variant>/record`); the declared one is the type. A base with two open parts filled at
+  `<pkg>/<variant>/record`); the declared one is the type. A declared
+  variant as the outer type gives its declared path, its base's core
+  name last: a request in a stream's record,
+  `haiccing/base-package-runtime/request/stream/record`. A base with two open parts filled at
   once is not named by this yet: nothing needs it.
 - **A URI declared in a package's `types/` is a type, any other is
   composed** (the human, 2026-11-30, of `hook/script`: "I agree"): a

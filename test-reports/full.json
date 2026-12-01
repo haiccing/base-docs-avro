@@ -1,8 +1,8 @@
 {
   "package": "haiccing/base-docs-avro",
-  "content": "f14c98751c67c2ecfd509d968b4d92386584d30ce80ac8f21963486ff5fcbc72",
+  "content": "0805953b1e69ebaa6831b69431dcebb575eb341d2ec78bd0d45d063cf0906bd8",
   "bare": "v1.36.0",
-  "date": "2026-12-01T04:13:03.388Z",
+  "date": "2026-12-01T11:58:28.845Z",
   "set": "full",
   "ok": true,
   "units": [
@@ -92,21 +92,8 @@
         "total": 39
       },
       "asserts": {
-        "passed": 341,
-        "total": 341
-      },
-      "failures": []
-    },
-    {
-      "unit": "/test/modules/pear-full-square/mrepo-base-xpath",
-      "ok": true,
-      "tests": {
-        "passed": 11,
-        "total": 11
-      },
-      "asserts": {
-        "passed": 111,
-        "total": 111
+        "passed": 352,
+        "total": 352
       },
       "failures": []
     },
@@ -215,28 +202,15 @@
       "failures": []
     },
     {
-      "unit": "/test/modules/pear-full-square/mycelium-xpath-physical",
-      "ok": true,
-      "tests": {
-        "passed": 12,
-        "total": 12
-      },
-      "asserts": {
-        "passed": 91,
-        "total": 91
-      },
-      "failures": []
-    },
-    {
       "unit": "/test/modules/pear-full-square/pkgm-base-check",
       "ok": true,
       "tests": {
-        "passed": 28,
-        "total": 28
+        "passed": 29,
+        "total": 29
       },
       "asserts": {
-        "passed": 108,
-        "total": 108
+        "passed": 110,
+        "total": 110
       },
       "failures": []
     }
