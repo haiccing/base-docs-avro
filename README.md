@@ -287,7 +287,9 @@ for what is written from now on; checked once the schemas are there.
   `avro/types` and `avro/registry/link`, each the composed record of
   its value's type (`.../active-protocols/record`,
   `.../package-manifest/record`, `.../link-index/record`,
-  `.../held-types/record`, `.../link/record`); the registry
+  `.../held-types/record`, `.../link/record`); with the runtime
+  ring's first step (2026-12-01), at `xpath/log`,
+  `.../xpath-request/record`, an `XPathRequest` completed; the registry
   component's at its `main` (`.../held-types/record`); a link's at its
   mount point (`main/host`, `.../link`), written by the runtime's
   internal handler as a deploy makes it. A package lays the variants
@@ -414,7 +416,9 @@ for what is written from now on; checked once the schemas are there.
   links' index, the registry link, the types held, a setting its
   topic's latest record; the `info` layer not yet ("`base` runs on data
   change records").
-- **Built so far**: the link's type, `haiccing/base-package-runtime/link`
+- **Built so far**: the `XPathRequest`'s,
+  `haiccing/base-package-runtime/xpath-request`, the XPath log's
+  records; the link's type, `haiccing/base-package-runtime/link`
   (the base, the human: "shouldn't the base type be link, and registry a
   variant?"), with what a mount point needs beside its URI, and the
   links' index, `link-index`; the variant's type and the variants

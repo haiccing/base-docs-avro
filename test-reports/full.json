@@ -1,8 +1,8 @@
 {
   "package": "haiccing/base-docs-avro",
-  "content": "ba999d08e6f75df4cf5e7affbaf2c06ae4c568e44c37bfa1694d595a3abdf0cc",
+  "content": "f14c98751c67c2ecfd509d968b4d92386584d30ce80ac8f21963486ff5fcbc72",
   "bare": "v1.36.0",
-  "date": "2026-11-30T22:42:05.933Z",
+  "date": "2026-12-01T04:13:03.388Z",
   "set": "full",
   "ok": true,
   "units": [
@@ -101,12 +101,12 @@
       "unit": "/test/modules/pear-full-square/mrepo-base-xpath",
       "ok": true,
       "tests": {
-        "passed": 10,
-        "total": 10
+        "passed": 11,
+        "total": 11
       },
       "asserts": {
-        "passed": 101,
-        "total": 101
+        "passed": 111,
+        "total": 111
       },
       "failures": []
     },
@@ -205,12 +205,12 @@
       "unit": "/test/modules/pear-full-square/mycelium-xpath",
       "ok": true,
       "tests": {
-        "passed": 22,
-        "total": 22
+        "passed": 25,
+        "total": 25
       },
       "asserts": {
-        "passed": 152,
-        "total": 152
+        "passed": 170,
+        "total": 170
       },
       "failures": []
     },
