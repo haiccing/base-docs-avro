@@ -342,6 +342,15 @@ for what is written from now on; checked once the schemas are there.
   variants were laid in); a record that cannot be taken in at all, one
   that does not read or holds no request, is completed failed with the
   error inside (`base-docs-hdlc`, "Single concern").
+- **A value given, resolved to its type where it is kept** (the human,
+  2026-12-02, of `crud/create`: "avro checks if that data is compatble
+  with the required schema (additional data dropped, defaults given,
+  ...)"; built 2026-12-02): data given in a command, not yet of a type
+  (`crud/create`'s value), is resolved to the type that keeps it, its
+  topic's (`mycelium-avro`'s `resolved`, AVRO's own resolution): what
+  the type does not name dropped, what is missing given its default.
+  What is kept is that value, of the type named in its record's
+  headers.
 - **Reading and writing** (the human, 2026-11-29: "You can read JSON or
   js that is compatible without the schema, but not AVRO containers.
   When writing you always need the schema. This is allowed because we
