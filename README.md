@@ -312,7 +312,16 @@ for what is written from now on; checked once the schemas are there.
   `.../xpath-request/stream/record`, an `XPathRequest` completed; the registry
   component's at its `main` (`.../held-types/record`); a link's at its
   mount point (`main/host`, `.../link`), written by the runtime's
-  internal handler as a deploy makes it. A package lays the variants
+  internal handler as a deploy makes it; beside it (2026-12-01, the
+  human: "It is structure data and needs transferring to the avro
+  layer"; built 2026-12-02), the shortcut at that position,
+  `avro/shortcuts/main/host`, `{ "mrepo": <its unique URI> }` (the
+  runtime package's type `shortcut`): the structure that says where the
+  position's data comes from, written with the variant in one commit by
+  one handler (`exec.runtime.link`); a node's kind at its position in
+  `main` (built 2026-12-02: `haiccing/base-package-swarm/swarm`,
+  `haiccing/base-package-howto/howtos`, a namespace's; the variant
+  `.../swarm` where a document said `{"kind":"swarm"}`). A package lays the variants
   of the layers it brings, one rule (`base-docs-package`, `mrepo`,
   "Deploying an mrepo").
 - **A position's variant the type of what is there** (the human,
