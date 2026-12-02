@@ -214,7 +214,8 @@ for what is written from now on; checked once the schemas are there.
   `mycelium-topic-folder`'s `update(reader, topic, valueType, field,
   changes)`, the new record returned for the caller to write by its own
   writer, reading what is committed: the active protocols and the types
-  held changed so; the hooks a document replaced whole as they are
+  held changed so (by their actions, 2026-12-01, `updateOf`: `merged` on
+  the latest read through `exec.xpath`); the hooks a document replaced whole as they are
   laid. The links' index is not changed so: it is to be generated from
   all the links; until that selection is built, its helper adds and
   removes a link by its mount point (`base-docs-package`,
@@ -239,8 +240,12 @@ for what is written from now on; checked once the schemas are there.
   on disk or in a layer; its code a module of its own,
   `mycelium-topic-folder`. Built (2026-11-30): the streaming folder, its
   lock and buckets, and the record helpers (`record`, `pathOf`, `next`,
-  `latest`, `update`) there; `mycelium-container-document` keeps its
-  folder of documents.
+  `latest`, `update`, and `merged`, the change apart from its read)
+  there; `mycelium-container-document` keeps its folder of documents. An
+  action reads a topic's latest through `exec.xpath` (2026-12-01,
+  `mrepo-base-request`'s `latestOf`, `updateOf`: `base-docs-xpath`,
+  "XPath everywhere, logically", "Where it holds"); the runtime's own
+  code through `latest` and `update`, hardcoded.
 - **Variants register structure on topics** (the human, 2026-11-29:
   "Variants are used to register structure on topics, needed for
   reflection into structure"; "internal code 'knows' its own topics, so
@@ -248,7 +253,10 @@ for what is written from now on; checked once the schemas are there.
   'need', when the code doesn't know"): what a topic holds, said in the
   `avro` layer, so code that does not know a topic can reflect on its
   structure; code that writes its own topics writes by the types it
-  knows.
+  knows. "Internal code" here the runtime's own (the human, 2026-12-01: "Internal code may or may not use xpath"): an
+  action reads even its own topics through `exec.xpath`, so a topic an
+  action reads has its variant laid; the runtime's own code reads no
+  variant.
 - **A variant names what is at its position** (the human: "variants
   are mainly use of types, but will include local schema as well.
   Currently use of types is sufficient"; "A variant names the
@@ -292,8 +300,9 @@ for what is written from now on; checked once the schemas are there.
   `request/pending/default` nor `request/execute`, folders. Read at
   runtime by XPath, for code that does not know a topic (a topic
   recognised by its variant, 2026-12-01, `base-docs-xpath`, "Structure
-  at a medium transition"); internal code knows its own and does not
-  read them. With the second part (2026-11-30), the runtime
+  at a medium transition"), and so by every action that reads a topic
+  (`base-docs-xpath`, "Where it holds"); the runtime's own code knows
+  its own and does not read them. With the second part (2026-11-30), the runtime
   package's also at `protocols`, `packages/manifest`, `links`,
   `avro/types` and `avro/registry/link`, each the composed record of
   its value's type (`.../active-protocols/record`,
