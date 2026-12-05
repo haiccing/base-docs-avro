@@ -1,8 +1,8 @@
 {
   "package": "haiccing/base-docs-avro",
-  "content": "154e3aa4dc390098f1f4fb885000db2828f7e28284d9ade536b0ef62c0c51935",
+  "content": "936a5ecf6433c7852bdb5811bf012947fe01d35dcbc84cda908ba70de380d342",
   "bare": "v1.36.0",
-  "date": "2026-12-02T12:04:49.288Z",
+  "date": "2026-12-05T07:24:56.992Z",
   "set": "full",
   "ok": true,
   "units": [
@@ -88,12 +88,12 @@
       "unit": "/test/modules/pear-full-square/mrepo-base-request",
       "ok": true,
       "tests": {
-        "passed": 42,
-        "total": 42
+        "passed": 48,
+        "total": 48
       },
       "asserts": {
-        "passed": 368,
-        "total": 368
+        "passed": 422,
+        "total": 422
       },
       "failures": []
     },
