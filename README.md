@@ -609,8 +609,7 @@ them. The component, `base-component-avro-registry`:
 `base-docs-vision`, "Type system".
 
 - **Declared by the packages**: a type once, in its package's
-  `types/`; each package self-contained, an install on its own with all
-  it depends on, its list holding the packages whose types it uses.
+  `types/`.
 - **Gathered by the registry**: every type the packages in the
   install's sources declare, their `types/` at any depth, loaded
   strictly into its `main`, one topic, the types held by URI
